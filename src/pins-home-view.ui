@@ -117,7 +117,36 @@
               <object class="AdwViewStackPage">
                 <property name="name">apps</property>
                 <property name="child">
-                  <object class="PinsAppGrid" id="app_grid">
+                  <object class="GtkScrolledWindow">
+                    <property name="vexpand">true</property>
+                    <property name="child">
+                      <object class="AdwClamp">
+                        <property name="maximum-size">960</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="PinsAppGrid" id="app_grid">
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkToggleButton" id="show_all_apps_button">
+                                <property name="visible" bind-source="search_button"
+                                  bind-property="active"
+                                  bind-flags="invert-boolean" />
+                                <property name="halign">center</property>
+                                <property name="margin-bottom">24</property>
+                                <property name="label">Show All Apps</property>
+                                <property name="action-name">home-view.show-all-apps</property>
+                                <style>
+                                  <class name="pill" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
                   </object>
                 </property>
               </object>
@@ -171,12 +200,6 @@
   </template>
 
   <menu id="primary_menu">
-    <section>
-      <item>
-        <attribute name="label" translatable="yes">Show _All Apps</attribute>
-        <attribute name="action">home-view.show-all-apps</attribute>
-      </item>
-    </section>
     <section>
       <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
