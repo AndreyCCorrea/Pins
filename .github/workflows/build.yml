@@ -6,36 +6,29 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    name: Build (Meson)
+  flatpak:
+    name: Flatpak bundle
     runs-on: ubuntu-latest
     container:
-      image: fedora:latest
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-nightly
+      options: --privileged
     steps:
-      - name: Install dependencies
-        run: |
-          dnf -y install \
-            git \
-            nodejs \
-            meson \
-            ninja-build \
-            gcc \
-            gettext \
-            desktop-file-utils \
-            appstream \
-            pkgconf-pkg-config \
-            gtk4-devel \
-            libadwaita-devel \
-            glib2-devel
+      - name: Install checkout dependencies
+        run: dnf -y install git nodejs
 
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure
-        run: meson setup build --prefix=/usr
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: io.github.fabrialberio.pinapp.flatpak
+          manifest-path: io.github.fabrialberio.pinapp.dev.json
+          cache-key: flatpak-builder-${{ github.sha }}
 
-      - name: Build
-        run: meson compile -C build
-
-      - name: Test
-        run: meson test -C build --print-errorlogs
+      - name: Upload Flatpak bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pinapp-flatpak-bundle
+          path: io.github.fabrialberio.pinapp.flatpak
+          if-no-files-found: error
