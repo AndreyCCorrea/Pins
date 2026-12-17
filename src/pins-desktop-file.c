@@ -397,6 +397,66 @@ pins_desktop_file_get_string (PinsDesktopFile *self, const gchar *key)
     return value;
 }
 
+static gchar *
+pins_desktop_file_import_icon_if_needed (PinsDesktopFile *self,
+                                         const gchar *value)
+{
+    g_autoptr (GFile) source_file = NULL;
+    g_autoptr (GFile) target_file = NULL;
+    g_autoptr (GFile) icons_dir = NULL;
+    g_autofree gchar *basename = NULL;
+    g_autofree gchar *desktop_id = NULL;
+    g_autofree gchar *filename = NULL;
+    g_autofree gchar *icons_dir_path = NULL;
+    g_autofree gchar *target_path = NULL;
+    const gchar *extension = NULL;
+    gsize prefix_lenght = 0;
+
+    if (value == NULL || value[0] == '\0')
+        return g_strdup (value);
+
+    if (!g_path_is_absolute (value))
+        return g_strdup (value);
+
+    if (!g_file_test (value, G_FILE_TEST_IS_REGULAR))
+        return g_strdup (value);
+
+    icons_dir_path
+        = g_build_filename (g_get_user_data_dir (), "user-icons", NULL);
+
+    if (g_str_has_prefix (value, icons_dir_path))
+        return g_strdup (value);
+
+    desktop_id = pins_desktop_file_get_desktop_id (self);
+    basename = g_path_get_basename (value);
+    extension = g_strrstr (basename, ".");
+
+    if (desktop_id == NULL)
+        return g_strdup (value);
+
+    if (g_strrstr (desktop_id, ".") != NULL)
+        prefix_lenght = g_strrstr (desktop_id, ".") - desktop_id;
+    else
+        prefix_lenght = strlen (desktop_id);
+
+    if (extension != NULL)
+        filename = g_strconcat_len (desktop_id, prefix_lenght, extension, NULL);
+    else
+        filename = g_strndup (desktop_id, prefix_lenght);
+
+    source_file = g_file_new_for_path (value);
+    icons_dir = g_file_new_for_path (icons_dir_path);
+    target_file = g_file_get_child (icons_dir, filename);
+
+    g_file_make_directory_with_parents (icons_dir, NULL, NULL);
+    if (!g_file_copy (source_file, target_file, G_FILE_COPY_OVERWRITE, NULL,
+                      NULL, NULL, NULL))
+        return g_strdup (value);
+
+    target_path = g_file_get_path (target_file);
+    return g_strdup (target_path);
+}
+
 void
 pins_desktop_file_set_boolean (PinsDesktopFile *self, const gchar *key,
                                const gboolean value)
@@ -411,8 +471,15 @@ void
 pins_desktop_file_set_string (PinsDesktopFile *self, const gchar *key,
                               const gchar *value)
 {
+    g_autofree gchar *final_value = NULL;
+
+    if (!g_strcmp0 (key, G_KEY_FILE_DESKTOP_KEY_ICON))
+        final_value = pins_desktop_file_import_icon_if_needed (self, value);
+    else
+        final_value = g_strdup (value);
+
     g_key_file_set_string (self->key_file, G_KEY_FILE_DESKTOP_GROUP, key,
-                           value);
+                           final_value);
 
     g_signal_emit (self, signals[KEY_SET], 0, key);
 }
