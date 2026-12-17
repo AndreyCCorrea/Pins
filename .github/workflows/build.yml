@@ -8,23 +8,28 @@ on:
 jobs:
   build:
     name: Build (Meson)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
+          dnf -y install \
+            git \
+            nodejs \
             meson \
             ninja-build \
+            gcc \
             gettext \
             desktop-file-utils \
             appstream \
-            pkg-config \
-            libgtk-4-dev \
-            libadwaita-1-dev
+            pkgconf-pkg-config \
+            gtk4-devel \
+            libadwaita-devel \
+            glib2-devel
+
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Configure
         run: meson setup build --prefix=/usr

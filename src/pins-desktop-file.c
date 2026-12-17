@@ -24,6 +24,7 @@
 #include "pins-locale-utils-private.h"
 
 #include <fcntl.h>
+#include <string.h>
 
 #define KEY_FILE_FLAGS G_KEY_FILE_KEEP_COMMENTS | G_KEY_FILE_KEEP_TRANSLATIONS
 
@@ -440,7 +441,13 @@ pins_desktop_file_import_icon_if_needed (PinsDesktopFile *self,
         prefix_lenght = strlen (desktop_id);
 
     if (extension != NULL)
-        filename = g_strconcat_len (desktop_id, prefix_lenght, extension, NULL);
+        {
+            gsize extension_lenght = strlen (extension);
+
+            filename = g_malloc (prefix_lenght + extension_lenght + 1);
+            memcpy (filename, desktop_id, prefix_lenght);
+            memcpy (filename + prefix_lenght, extension, extension_lenght + 1);
+        }
     else
         filename = g_strndup (desktop_id, prefix_lenght);
 
