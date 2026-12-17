@@ -410,6 +410,8 @@ pins_desktop_file_import_icon_if_needed (PinsDesktopFile *self,
     g_autofree gchar *filename = NULL;
     g_autofree gchar *icons_dir_path = NULL;
     g_autofree gchar *target_path = NULL;
+    g_autofree gchar *prefix = NULL;
+    g_autofree gchar *uuid = NULL;
     const gchar *extension = NULL;
     gsize prefix_lenght = 0;
 
@@ -440,16 +442,44 @@ pins_desktop_file_import_icon_if_needed (PinsDesktopFile *self,
     else
         prefix_lenght = strlen (desktop_id);
 
-    if (extension != NULL)
-        {
-            gsize extension_lenght = strlen (extension);
+    prefix = g_strndup (desktop_id, prefix_lenght);
 
-            filename = g_malloc (prefix_lenght + extension_lenght + 1);
-            memcpy (filename, desktop_id, prefix_lenght);
-            memcpy (filename + prefix_lenght, extension, extension_lenght + 1);
-        }
-    else
-        filename = g_strndup (desktop_id, prefix_lenght);
+    /* Use a unique filename so icon caches/shells pick up the change without
+     * a session restart. Remove previous copies for this desktop file. */
+    {
+        GDir *dir = g_dir_open (icons_dir_path, 0, NULL);
+
+        if (dir != NULL)
+            {
+                const gchar *name = NULL;
+
+                while ((name = g_dir_read_name (dir)) != NULL)
+                    {
+                        gboolean matches = FALSE;
+
+                        if (g_str_has_prefix (name, prefix))
+                            {
+                                gchar next = name[prefix_lenght];
+
+                                matches = (next == '.' || next == '-');
+                            }
+
+                        if (matches)
+                            {
+                                g_autofree gchar *old_path = g_build_filename (
+                                    icons_dir_path, name, NULL);
+
+                                g_remove (old_path);
+                            }
+                    }
+
+                g_dir_close (dir);
+            }
+    }
+
+    uuid = g_uuid_string_random ();
+    filename = g_strconcat (prefix, "-", uuid, extension != NULL ? extension : "",
+                            NULL);
 
     source_file = g_file_new_for_path (value);
     icons_dir = g_file_new_for_path (icons_dir_path);
